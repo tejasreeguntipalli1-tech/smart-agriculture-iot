@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">IoT Network Layer Security — AES-256-CBC Cryptography</div>
+      <div class="card-subtitle">End-to-End Encryption between Agricultural Sensor Edge and Central Cloud Server</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label class="form-label">Plaintext Telemetry to Encrypt:</label>
+          <textarea id="crypto-input" class="form-control" rows="4">{"sensor_id":"SOIL_1","soil_moisture":34.2,"temperature":28.5,"ph":6.5,"field_zone":"North Orchard"}</textarea>
+        </div>
+
+        <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px;">
+          <strong>Security Principle:</strong> Sensor telemetry is encrypted at the source node before Data Link framing. Intermediate routers forward the encrypted ciphertext without possessing the server's private key.
+        </div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #dc2626;">
+            <input type="checkbox" id="crypto-corrupt-toggle" onchange="CryptoWorkbench.runTest()">
+            Simulate Ciphertext Bit Corruption (Tests PKCS7 Padding Failure — Note: CBC lacks MAC)
+          </label>
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-primary" onclick="CryptoWorkbench.runTest()">🔒 Encrypt & Decrypt via AES-256-CBC</button>
+          <button class="btn btn-outline btn-sm" onclick="CryptoWorkbench.runCorruptTest()">⚠️ Force Corrupted Decryption</button>
+        </div>
+      </div>
+
+      <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px;">
+        <h4 style="font-size:13px; margin-bottom:12px; color:var(--text-main);">Cryptographic Pipeline Inspection:</h4>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Algorithm:</strong></td><td><span class="code-pill" id="c-algo">AES-256-CBC</span></td></tr>
+          <tr><td><strong>Key Size:</strong></td><td><span id="c-keysize">256 bits (32 bytes)</span></td></tr>
+          <tr><td><strong>Padding Scheme:</strong></td><td><span id="c-padding">PKCS7 (128-bit block alignment)</span></td></tr>
+          <tr><td><strong>Initialization Vector (IV):</strong></td><td><code id="c-iv" style="font-size:11px;">--</code></td></tr>
+          <tr><td><strong>Plaintext Length:</strong></td><td><span id="c-plain-len">--</span> bytes</td></tr>
+          <tr><td><strong>Padded Block Size:</strong></td><td><span id="c-pad-len">--</span> bytes</td></tr>
+          <tr><td><strong>Integrity Verified:</strong></td><td><span id="c-match-badge" class="badge badge-green">VERIFIED MATCH</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payload Comparison Box -->
+    <div style="margin-top:24px;">
+      <h4 style="font-size:13px; margin-bottom:8px;">Transmitted Ciphertext vs Recovered Plaintext:</h4>
+      <div class="grid-2">
+        <div>
+          <label class="form-label" style="font-size:11px;">Transmitted Ciphertext (Base64 Encoded):</label>
+          <pre class="code-box" id="c-cipher-box" style="word-break: break-all; height: 110px;">--</pre>
+        </div>
+        <div>
+          <label class="form-label" style="font-size:11px;">Recovered Plaintext at Central Server:</label>
+          <pre class="code-box" id="c-recov-box" style="color:#10b981; height: 110px;">--</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Academic CNIP Distinction Card -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Academic Concept Distinction: Confidentiality vs Integrity</div>
+  </div>
+  <div class="card-body">
+    <div class="grid-2" style="font-size:13px;">
+      <div style="background:#eff6ff; padding:14px; border-radius:6px; border-left:4px solid var(--color-blue);">
+        <strong style="color:var(--color-blue);">Encryption (AES-256) = Confidentiality</strong>
+        <p style="margin-top:6px; color:#1e293b;">
+          Protects sensitive telemetry against unauthorized eavesdropping and sniffing on wireless/wired links. Even if an attacker captures the transmitted frame, the payload cannot be decrypted without the symmetric key.
+        </p>
+      </div>
+
+      <div style="background:#ecfdf5; padding:14px; border-radius:6px; border-left:4px solid var(--color-green);">
+        <strong style="color:var(--color-green);">CRC-16 = Error Detection (Non-Cryptographic Integrity)</strong>
+        <p style="margin-top:6px; color:#1e293b;">
+          Detects accidental transmission errors caused by physical channel noise, attenuation, or bit flips. CRC does NOT provide cryptographic confidentiality or cryptographic authentication against active attackers; note also that plain AES-256-CBC requires a MAC (such as HMAC or AES-GCM) for authenticated integrity.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CryptoWorkbench = {
+  async runTest() {
+    const plaintext = document.getElementById('crypto-input').value;
+    const corruptCipher = document.getElementById('crypto-corrupt-toggle') ? document.getElementById('crypto-corrupt-toggle').checked : false;
+
+    const res = await fetch('/api/encryption/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plaintext, corrupt_ciphertext: corruptCipher })
+    });
+    const data = await res.json();
+
+    document.getElementById('c-algo').textContent = data.encryption.algorithm;
+    document.getElementById('c-keysize').textContent = data.encryption.key_size_bits + ' bits';
+    document.getElementById('c-padding').textContent = data.encryption.padding;
+    document.getElementById('c-iv').textContent = '0x' + data.encryption.iv_hex;
+    document.getElementById('c-plain-len').textContent = data.encryption.plaintext_length;
+    document.getElementById('c-pad-len').textContent = data.encryption.padded_length;
+
+    document.getElementById('c-cipher-box').textContent = data.encryption.ciphertext_b64;
+    document.getElementById('c-recov-box').textContent = data.decryption ? data.decryption.recovered_plaintext : (data.error || 'Failed');
+    if (data.match) {
+      document.getElementById('c-recov-box').style.color = '#10b981';
+    } else {
+      document.getElementById('c-recov-box').style.color = '#ef4444';
+    }
+
+    const badge = document.getElementById('c-match-badge');
+    if (data.match) {
+      badge.textContent = 'EXACT MATCH (100% RECOVERED)';
+      badge.className = 'badge badge-green';
+    } else if (data.corrupted) {
+      badge.textContent = 'TAMPERING DETECTED / REJECTED';
+      badge.className = 'badge badge-red';
+    } else {
+      badge.textContent = 'MISMATCH / DECRYPTION FAILED';
+      badge.className = 'badge badge-red';
+    }
+  },
+
+  runCorruptTest() {
+    const cb = document.getElementById('crypto-corrupt-toggle');
+    if (cb) cb.checked = true;
+    this.runTest();
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  CryptoWorkbench.runTest();
+});
+</script>
+{% endblock %}

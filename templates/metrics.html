@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Top Metrics Grid -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Throughput (Kbps)</div>
+    <div id="m-tp-kbps" class="kpi-value" style="color:var(--color-blue);">0.00</div>
+    <div class="kpi-sub" id="m-tp-bps">0 bps</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Packet Loss %</div>
+    <div id="m-loss-pct" class="kpi-value" style="color:var(--color-red);">0.0%</div>
+    <div class="kpi-sub" id="m-loss-ratio">0 / 0 dropped</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Delivered Data</div>
+    <div id="m-bytes-deliv" class="kpi-value" style="color:var(--color-green);">0 B</div>
+    <div class="kpi-sub" id="m-bytes-sent">Sent: 0 B</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Average Delay</div>
+    <div id="m-avg-delay" class="kpi-value">0.0 ms</div>
+    <div class="kpi-sub">End-to-End Latency</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Average Hop Count</div>
+    <div id="m-avg-hops" class="kpi-value">0.0</div>
+    <div class="kpi-sub">Sensor to Cloud</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CRC Errors</div>
+    <div id="m-crc-errs" class="kpi-value" style="color:var(--color-yellow);">0</div>
+    <div class="kpi-sub">Rejected corrupted frames</div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="grid-2">
+  <!-- Chart 1: Throughput vs Time -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Throughput vs Time (Kbps)</div>
+      <div class="card-subtitle">Delivered bits / elapsed duration</div>
+    </div>
+    <div class="card-body">
+      <canvas id="chart-throughput" height="150"></canvas>
+    </div>
+  </div>
+
+  <!-- Chart 2: Packet Loss % vs Time -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Packet Loss Percentage (%) vs Time</div>
+      <div class="card-subtitle">(Packets Dropped / Packets Sent) × 100</div>
+    </div>
+    <div class="card-body">
+      <canvas id="chart-loss" height="150"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="grid-3" style="margin-top: 20px;">
+  <!-- Chart 3: Delivered vs Dropped -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Delivered vs Dropped Packets</div>
+    </div>
+    <div class="card-body">
+      <canvas id="chart-ratio" height="180"></canvas>
+    </div>
+  </div>
+
+  <!-- Chart 4: Queue Occupancy -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Leaky Bucket Queue Occupancy</div>
+    </div>
+    <div class="card-body">
+      <canvas id="chart-queue" height="180"></canvas>
+    </div>
+  </div>
+
+  <!-- Mathematical Audit Breakdown -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Academic Metrics Formulas</div>
+    </div>
+    <div class="card-body" style="font-size: 12px; line-height: 1.7;">
+      <div><strong>Packet Loss %:</strong></div>
+      <code class="code-pill">(Dropped / Total_Sent) × 100</code>
+      <div style="margin-top: 8px;"><strong>Throughput:</strong></div>
+      <code class="code-pill">(Delivered_Bytes × 8) / Elapsed_Time</code>
+      <div style="margin-top: 8px;"><strong>Average Delay:</strong></div>
+      <code class="code-pill">Σ(Delivery_Time - Send_Time) / Delivered</code>
+      <div style="margin-top: 8px;"><strong>Average Hop Count:</strong></div>
+      <code class="code-pill">Σ(Hop_Count) / Delivered</code>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

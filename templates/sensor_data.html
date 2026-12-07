@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Agricultural Telemetry & Simulated Field Sensors</div>
+      <div class="card-subtitle">Real agronomic telemetry captured at the IoT edge and delivered to Central Server</div>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn btn-primary btn-sm" onclick="App.generateSinglePacket('SOIL_1')">+ Sample Soil</button>
+      <button class="btn btn-outline btn-sm" onclick="App.generateSinglePacket('WEATHER_1')">+ Sample Weather</button>
+      <button class="btn btn-outline btn-sm" onclick="App.generateSinglePacket('IRRIG_1')">+ Sample Irrigation</button>
+    </div>
+  </div>
+  <div class="card-body">
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+      Field sensors generate environmental telemetry which is packaged into packets, encrypted with AES-256, framed, checksummed with CRC-16, routed via Dijkstra, traffic-shaped via Leaky Bucket, and delivered across multiple hops to the central server.
+    </p>
+
+    <div class="grid-3">
+      <!-- Soil Sensor 1 -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🌱 Soil Sensor 1</div>
+            <div class="card-subtitle">Node: <code>SOIL_1</code> (192.168.1.10)</div>
+          </div>
+          <span class="badge badge-green">OPTIMAL</span>
+        </div>
+        <div class="card-body">
+          <table class="data-table" style="font-size: 13px;">
+            <tr><td><strong>Soil Moisture:</strong></td><td><span id="tel-soil1-moisture">34.0</span> %</td></tr>
+            <tr><td><strong>Soil Temp:</strong></td><td><span id="tel-soil1-temp">28.0</span> °C</td></tr>
+            <tr><td><strong>Soil pH:</strong></td><td><span id="tel-soil1-ph">6.5</span></td></tr>
+            <tr><td><strong>Last Server Update:</strong></td><td><span id="tel-soil1-time" class="code-pill">Never</span></td></tr>
+          </table>
+          <button class="btn btn-primary btn-sm" style="width: 100%; margin-top: 12px;" onclick="App.generateSinglePacket('SOIL_1')">Sample & Transmit SOIL_1</button>
+        </div>
+      </div>
+
+      <!-- Soil Sensor 2 -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🌱 Soil Sensor 2</div>
+            <div class="card-subtitle">Node: <code>SOIL_2</code> (192.168.1.11)</div>
+          </div>
+          <span class="badge badge-yellow">DRY</span>
+        </div>
+        <div class="card-body">
+          <table class="data-table" style="font-size: 13px;">
+            <tr><td><strong>Soil Moisture:</strong></td><td><span id="tel-soil2-moisture">29.5</span> %</td></tr>
+            <tr><td><strong>Soil Temp:</strong></td><td><span id="tel-soil2-temp">27.2</span> °C</td></tr>
+            <tr><td><strong>Soil pH:</strong></td><td><span id="tel-soil2-ph">6.8</span></td></tr>
+            <tr><td><strong>Last Server Update:</strong></td><td><span id="tel-soil2-time" class="code-pill">Never</span></td></tr>
+          </table>
+          <button class="btn btn-primary btn-sm" style="width: 100%; margin-top: 12px;" onclick="App.generateSinglePacket('SOIL_2')">Sample & Transmit SOIL_2</button>
+        </div>
+      </div>
+
+      <!-- Weather Sensor 1 -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">☀️ Weather Sensor 1</div>
+            <div class="card-subtitle">Node: <code>WEATHER_1</code> (192.168.1.20)</div>
+          </div>
+          <span class="badge badge-blue">ONLINE</span>
+        </div>
+        <div class="card-body">
+          <table class="data-table" style="font-size: 13px;">
+            <tr><td><strong>Air Temp:</strong></td><td><span id="tel-weather1-temp">31.0</span> °C</td></tr>
+            <tr><td><strong>Humidity:</strong></td><td><span id="tel-weather1-hum">68.0</span> %</td></tr>
+            <tr><td><strong>Rainfall:</strong></td><td><span id="tel-weather1-rain">2.0</span> mm</td></tr>
+            <tr><td><strong>Wind Speed:</strong></td><td><span id="tel-weather1-wind">7.5</span> km/h</td></tr>
+            <tr><td><strong>Last Server Update:</strong></td><td><span id="tel-weather1-time" class="code-pill">Never</span></td></tr>
+          </table>
+          <button class="btn btn-primary btn-sm" style="width: 100%; margin-top: 12px;" onclick="App.generateSinglePacket('WEATHER_1')">Sample & Transmit WEATHER_1</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 20px;">
+      <!-- Weather Sensor 2 -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">☀️ Weather Sensor 2</div>
+            <div class="card-subtitle">Node: <code>WEATHER_2</code> (192.168.1.21)</div>
+          </div>
+          <span class="badge badge-blue">ONLINE</span>
+        </div>
+        <div class="card-body">
+          <table class="data-table" style="font-size: 13px;">
+            <tr><td><strong>Air Temp:</strong></td><td><span id="tel-weather2-temp">30.5</span> °C</td></tr>
+            <tr><td><strong>Humidity:</strong></td><td><span id="tel-weather2-hum">72.0</span> %</td></tr>
+            <tr><td><strong>Rainfall:</strong></td><td><span id="tel-weather2-rain">0.0</span> mm</td></tr>
+            <tr><td><strong>Wind Speed:</strong></td><td><span id="tel-weather2-wind">6.0</span> km/h</td></tr>
+            <tr><td><strong>Last Server Update:</strong></td><td><span id="tel-weather2-time" class="code-pill">Never</span></td></tr>
+          </table>
+          <button class="btn btn-primary btn-sm" style="width: 100%; margin-top: 12px;" onclick="App.generateSinglePacket('WEATHER_2')">Sample & Transmit WEATHER_2</button>
+        </div>
+      </div>
+
+      <!-- Irrigation Controller 1 -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">💧 Irrigation Controller 1</div>
+            <div class="card-subtitle">Node: <code>IRRIG_1</code> (192.168.1.30)</div>
+          </div>
+          <span class="badge badge-green">NORMAL</span>
+        </div>
+        <div class="card-body">
+          <table class="data-table" style="font-size: 13px;">
+            <tr><td><strong>Reservoir Level:</strong></td><td><span id="tel-irrig-level">72.0</span> %</td></tr>
+            <tr><td><strong>Valve Status:</strong></td><td><span id="tel-irrig-valve" class="badge badge-green">CLOSED</span></td></tr>
+            <tr><td><strong>Flow Rate:</strong></td><td><span id="tel-irrig-flow">0.0</span> L/min</td></tr>
+            <tr><td><strong>Last Server Update:</strong></td><td><span id="tel-irrig-time" class="code-pill">Never</span></td></tr>
+          </table>
+          <button class="btn btn-primary btn-sm" style="width: 100%; margin-top: 12px;" onclick="App.generateSinglePacket('IRRIG_1')">Sample & Transmit IRRIG_1</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Sensor Telemetry Records Database Table -->
+<div class="card" style="margin-top: 20px;">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Recent Telemetry Records (Persistent SQLite Storage)</div>
+      <div class="card-subtitle">Verified decoded sensor telemetry delivered across the network and logged to SQLite</div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="TelemetryView.refreshHistory()">↺ Refresh History</button>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive" style="max-height: 360px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 80px;">Time</th>
+            <th style="width: 110px;">Sensor Node</th>
+            <th style="width: 130px;">Sensor Type</th>
+            <th>Decoded Agricultural Measurements</th>
+            <th style="width: 100px;">Status</th>
+          </tr>
+        </thead>
+        <tbody id="telemetry-history-tbody">
+          <tr><td colspan="5" style="text-align:center; color:#94a3b8; padding: 20px;">No telemetry records yet. Click a sample button above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TelemetryView = {
+  async refreshHistory() {
+    try {
+      const res = await fetch('/api/telemetry/history?limit=15');
+      if (!res.ok) return;
+      const data = await res.json();
+      const tbody = document.getElementById('telemetry-history-tbody');
+      if (!tbody) return;
+
+      if (!data.history || data.history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding: 20px;">No telemetry records yet. Click a sample button above.</td></tr>';
+        return;
+      }
+
+      let html = '';
+      data.history.forEach(row => {
+        let metricsStr = '';
+        const r = row.reading || {};
+        if (row.sensor_type.includes('SOIL')) {
+          metricsStr = `Moisture: <strong>${r.soil_moisture || '--'}%</strong> | Temp: <strong>${r.soil_temperature || '--'}°C</strong> | pH: <strong>${r.soil_ph || '--'}</strong>`;
+        } else if (row.sensor_type.includes('WEATHER')) {
+          metricsStr = `Air Temp: <strong>${r.temperature || '--'}°C</strong> | Humidity: <strong>${r.humidity || '--'}%</strong> | Rain: <strong>${r.rainfall || 0}mm</strong> | Wind: <strong>${r.wind_speed || '--'}km/h</strong>`;
+        } else if (row.sensor_type.includes('IRRIG')) {
+          metricsStr = `Reservoir: <strong>${r.water_level || '--'}%</strong> | Valve: <strong>${r.valve_status || 'CLOSED'}</strong> | Flow: <strong>${r.flow_rate || 0} L/min</strong>`;
+        } else {
+          metricsStr = JSON.stringify(r);
+        }
+
+        html += `
+          <tr>
+            <td><span class="code-pill">${row.timestamp_str}</span></td>
+            <td><strong>${row.sensor_id}</strong></td>
+            <td><span class="badge badge-blue">${row.sensor_type.replace('_TELEMETRY', '')}</span></td>
+            <td style="font-size: 12px;">${metricsStr}</td>
+            <td><span class="badge badge-green">DELIVERED</span></td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    } catch (e) {
+      console.warn("Telemetry history error:", e);
+    }
+  }
+};
+
+App.onStateUpdate(state => {
+  if (!state || !state.server_telemetry) return;
+  const t = state.server_telemetry;
+
+  if (t.SOIL_1) {
+    if (t.SOIL_1.soil_moisture !== undefined) document.getElementById('tel-soil1-moisture').textContent = t.SOIL_1.soil_moisture;
+    if (t.SOIL_1.soil_temperature !== undefined) document.getElementById('tel-soil1-temp').textContent = t.SOIL_1.soil_temperature;
+    if (t.SOIL_1.soil_ph !== undefined) document.getElementById('tel-soil1-ph').textContent = t.SOIL_1.soil_ph;
+    document.getElementById('tel-soil1-time').textContent = t.SOIL_1.updated_at || 'Delivered';
+  }
+
+  if (t.SOIL_2) {
+    if (t.SOIL_2.soil_moisture !== undefined) document.getElementById('tel-soil2-moisture').textContent = t.SOIL_2.soil_moisture;
+    if (t.SOIL_2.soil_temperature !== undefined) document.getElementById('tel-soil2-temp').textContent = t.SOIL_2.soil_temperature;
+    if (t.SOIL_2.soil_ph !== undefined) document.getElementById('tel-soil2-ph').textContent = t.SOIL_2.soil_ph;
+    document.getElementById('tel-soil2-time').textContent = t.SOIL_2.updated_at || 'Delivered';
+  }
+
+  if (t.WEATHER_1) {
+    if (t.WEATHER_1.temperature !== undefined) document.getElementById('tel-weather1-temp').textContent = t.WEATHER_1.temperature;
+    if (t.WEATHER_1.humidity !== undefined) document.getElementById('tel-weather1-hum').textContent = t.WEATHER_1.humidity;
+    if (t.WEATHER_1.rainfall !== undefined) document.getElementById('tel-weather1-rain').textContent = t.WEATHER_1.rainfall;
+    if (t.WEATHER_1.wind_speed !== undefined) document.getElementById('tel-weather1-wind').textContent = t.WEATHER_1.wind_speed;
+    document.getElementById('tel-weather1-time').textContent = t.WEATHER_1.updated_at || 'Delivered';
+  }
+
+  if (t.WEATHER_2) {
+    if (t.WEATHER_2.temperature !== undefined) document.getElementById('tel-weather2-temp').textContent = t.WEATHER_2.temperature;
+    if (t.WEATHER_2.humidity !== undefined) document.getElementById('tel-weather2-hum').textContent = t.WEATHER_2.humidity;
+    if (t.WEATHER_2.rainfall !== undefined) document.getElementById('tel-weather2-rain').textContent = t.WEATHER_2.rainfall;
+    if (t.WEATHER_2.wind_speed !== undefined) document.getElementById('tel-weather2-wind').textContent = t.WEATHER_2.wind_speed;
+    document.getElementById('tel-weather2-time').textContent = t.WEATHER_2.updated_at || 'Delivered';
+  }
+
+  if (t.IRRIG_1) {
+    if (t.IRRIG_1.water_level !== undefined) document.getElementById('tel-irrig-level').textContent = t.IRRIG_1.water_level;
+    if (t.IRRIG_1.flow_rate !== undefined) document.getElementById('tel-irrig-flow').textContent = t.IRRIG_1.flow_rate;
+    if (t.IRRIG_1.valve_status !== undefined) {
+      const v = document.getElementById('tel-irrig-valve');
+      v.textContent = t.IRRIG_1.valve_status;
+      v.className = t.IRRIG_1.valve_status === 'OPEN' ? 'badge badge-blue' : 'badge badge-green';
+    }
+    document.getElementById('tel-irrig-time').textContent = t.IRRIG_1.updated_at || 'Delivered';
+  }
+
+  TelemetryView.refreshHistory();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  TelemetryView.refreshHistory();
+});
+</script>
+{% endblock %}

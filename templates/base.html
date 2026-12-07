@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }} — Smart Agriculture IoT Network</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
+</head>
+<body>
+
+  <!-- Sidebar Navigation -->
+  <aside class="app-sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-title">AGRI-IoT NET</div>
+      <div class="sidebar-subtitle">Computer Networks Lab Project</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Core Overview</div>
+      <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+        <span>📊</span> Dashboard
+      </a>
+      <a href="{{ url_for('topology') }}" class="nav-item {% if active_page == 'topology' %}active{% endif %}">
+        <span>🌐</span> Network Topology
+      </a>
+      <a href="{{ url_for('sensor_data') }}" class="nav-item {% if active_page == 'sensor_data' %}active{% endif %}">
+        <span>🌱</span> Sensor Telemetry
+      </a>
+
+      <div class="nav-section-label">Protocol Layers</div>
+      <a href="{{ url_for('packets') }}" class="nav-item {% if active_page == 'packets' %}active{% endif %}">
+        <span>📦</span> Packet Transmission
+      </a>
+      <a href="{{ url_for('framing') }}" class="nav-item {% if active_page == 'framing' %}active{% endif %}">
+        <span>🧩</span> Framing & CRC
+      </a>
+      <a href="{{ url_for('encryption') }}" class="nav-item {% if active_page == 'encryption' %}active{% endif %}">
+        <span>🔐</span> AES-256 Encryption
+      </a>
+      <a href="{{ url_for('routing') }}" class="nav-item {% if active_page == 'routing' %}active{% endif %}">
+        <span>🛤️</span> Dijkstra Routing
+      </a>
+      <a href="{{ url_for('leaky_bucket') }}" class="nav-item {% if active_page == 'leaky_bucket' %}active{% endif %}">
+        <span>🚰</span> Leaky Bucket Control
+      </a>
+
+      <div class="nav-section-label">Performance & Verification</div>
+      <a href="{{ url_for('metrics') }}" class="nav-item {% if active_page == 'metrics' %}active{% endif %}">
+        <span>📈</span> Network Metrics
+      </a>
+      <a href="{{ url_for('ns2') }}" class="nav-item {% if active_page == 'ns2' %}active{% endif %}">
+        <span>⚙️</span> NS-2 Simulation
+      </a>
+      <a href="{{ url_for('inspector') }}" class="nav-item {% if active_page == 'inspector' %}active{% endif %}">
+        <span>🔍</span> Packet Inspector
+      </a>
+      <a href="{{ url_for('logs') }}" class="nav-item {% if active_page == 'logs' %}active{% endif %}">
+        <span>📜</span> Simulation Logs
+      </a>
+
+      <div class="nav-section-label">Reference</div>
+      <a href="{{ url_for('about') }}" class="nav-item {% if active_page == 'about' %}active{% endif %}">
+        <span>📖</span> About & CNIP Viva
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div>Status: <span id="sidebar-sim-status" class="badge badge-green">IDLE</span></div>
+      <div style="margin-top: 4px; font-size: 10px; color: #64748b;">v1.0.0 — Pure Local Flask</div>
+    </div>
+  </aside>
+
+  <!-- Main Application Body -->
+  <main class="app-main">
+    <!-- Top Action Header -->
+    <header class="app-header">
+      <div class="header-left">
+        <h1>{{ title }}</h1>
+        <div class="header-meta">Smart Agriculture IoT Multi-Hop Sensor Network</div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-quick-packet" class="btn btn-outline btn-sm" onclick="App.generateSinglePacket()">+ 1 Packet</button>
+        <button id="btn-quick-burst" class="btn btn-outline btn-sm" onclick="App.generateBatchPackets(5)">+ 5 Burst</button>
+        <button id="btn-quick-crc-err" class="btn btn-outline btn-sm" onclick="App.injectCrcError()">⚡ Inject CRC Err</button>
+        <button id="btn-toggle-sim" class="btn btn-primary btn-sm" onclick="App.toggleSimulation()">▶ Start Sim</button>
+        <button id="btn-reset-sim" class="btn btn-danger btn-sm" onclick="App.resetSimulation()">↺ Reset</button>
+      </div>
+    </header>
+
+    <!-- Page Specific Content -->
+    <div class="app-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

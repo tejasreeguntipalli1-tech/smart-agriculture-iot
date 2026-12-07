@@ -1,0 +1,52 @@
+{
+  "soil_sensors": [
+    {
+      "sensor_id": "SOIL_1",
+      "location": "North Zone - Orchard 1",
+      "soil_moisture_pct": 34.2,
+      "soil_temperature_c": 28.5,
+      "soil_ph": 6.5,
+      "status": "OPTIMAL",
+      "recommended_action": "No irrigation needed"
+    },
+    {
+      "sensor_id": "SOIL_2",
+      "location": "South Zone - Grain Field",
+      "soil_moisture_pct": 21.8,
+      "soil_temperature_c": 31.2,
+      "soil_ph": 6.8,
+      "status": "DRY",
+      "recommended_action": "Schedule drip irrigation"
+    }
+  ],
+  "weather_sensors": [
+    {
+      "sensor_id": "WEATHER_1",
+      "location": "Weather Tower North",
+      "temperature_c": 31.0,
+      "humidity_pct": 68.0,
+      "rainfall_mm": 2.0,
+      "wind_speed_kmh": 7.5,
+      "solar_radiation_wm2": 720.0
+    },
+    {
+      "sensor_id": "WEATHER_2",
+      "location": "Weather Tower South",
+      "temperature_c": 30.5,
+      "humidity_pct": 72.0,
+      "rainfall_mm": 0.0,
+      "wind_speed_kmh": 6.0,
+      "solar_radiation_wm2": 690.0
+    }
+  ],
+  "irrigation_controllers": [
+    {
+      "controller_id": "IRRIG_1",
+      "zone": "Zone A - Drip Line 1",
+      "water_level_pct": 72.0,
+      "valve_status": "CLOSED",
+      "flow_rate_lmin": 0.0,
+      "pump_state": "STANDBY"
+    }
+  ]
+}

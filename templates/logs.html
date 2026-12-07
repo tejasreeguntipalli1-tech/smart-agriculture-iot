@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Real-Time Network Event Log</div>
+      <div class="card-subtitle">Chronological event trail recorded from the central simulation engine and SQLite database</div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <select id="log-filter-sev" class="form-control" style="width:auto;" onchange="LogViewer.refresh()">
+        <option value="ALL">All Severities</option>
+        <option value="INFO">INFO Only</option>
+        <option value="WARNING">WARNING Only</option>
+        <option value="ERROR">ERROR Only</option>
+      </select>
+      <input type="text" id="log-search-text" class="form-control" placeholder="Search events..." style="width:180px;" oninput="LogViewer.refresh()">
+      <button class="btn btn-outline btn-sm" onclick="LogViewer.refresh()">↺ Refresh</button>
+    </div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-responsive" style="max-height: 600px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:90px;">Time</th>
+            <th style="width:160px;">Event Type</th>
+            <th style="width:90px;">Severity</th>
+            <th style="width:110px;">Packet ID</th>
+            <th style="width:100px;">Node ID</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody id="logs-full-tbody">
+          <!-- Populated via JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const LogViewer = {
+  events: [],
+
+  async refresh() {
+    try {
+      const res = await fetch('/api/logs?limit=200');
+      const data = await res.json();
+      this.events = data.events || [];
+      this.render();
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  render() {
+    const filterSev = document.getElementById('log-filter-sev').value;
+    const searchText = document.getElementById('log-search-text').value.toLowerCase();
+    const tbody = document.getElementById('logs-full-tbody');
+
+    const filtered = this.events.filter(e => {
+      if (filterSev !== 'ALL' && e.severity !== filterSev) return false;
+      if (searchText) {
+        const desc = (e.description || '').toLowerCase();
+        const ev = (e.event_type || '').toLowerCase();
+        const pid = (e.packet_id || '').toLowerCase();
+        const nid = (e.node_id || '').toLowerCase();
+        if (!desc.includes(searchText) && !ev.includes(searchText) && !pid.includes(searchText) && !nid.includes(searchText)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:30px;">No matching log events found.</td></tr>';
+      return;
+    }
+
+    let html = '';
+    filtered.forEach(e => {
+      let sevClass = e.severity === 'ERROR' ? 'badge-red' :
+                     e.severity === 'WARNING' ? 'badge-yellow' : 'badge-blue';
+
+      html += `
+        <tr>
+          <td><span class="code-pill">${App.escapeHtml(e.timestamp_str)}</span></td>
+          <td><strong>${App.escapeHtml(e.event_type)}</strong></td>
+          <td><span class="badge ${sevClass}">${App.escapeHtml(e.severity)}</span></td>
+          <td>${e.packet_id ? '<a href="/inspector/' + encodeURIComponent(e.packet_id) + '"><code>' + App.escapeHtml(e.packet_id) + '</code></a>' : '--'}</td>
+          <td>${e.node_id ? '<code>' + App.escapeHtml(e.node_id) + '</code>' : '--'}</td>
+          <td style="font-family:var(--font-mono); font-size:12px;">${App.escapeHtml(e.description)}</td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = html;
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  LogViewer.refresh();
+  setInterval(() => LogViewer.refresh(), 3000);
+});
+</script>
+{% endblock %}

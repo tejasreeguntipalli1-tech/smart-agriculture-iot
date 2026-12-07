@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Computer Networks &amp; Internet Protocols (CNIP) — Academic Reference Guide</div>
+      <div class="card-subtitle">Comprehensive theory, architectural design, and viva examination preparation</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <p style="font-size:13px; color:var(--text-muted); margin-bottom:24px;">
+      This project demonstrates how IoT agricultural telemetry travels across a multi-hop sensor network. Below is the technical curriculum reference detailing the definitions, purposes, project implementations, and simulation locations for all 13 core networking concepts.
+    </p>
+
+    <!-- Concept Accordion / Cards List -->
+    <div style="display:flex; flex-direction:column; gap:16px;">
+
+      <!-- 1. Framing -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">1. Data Link Layer Framing</div>
+          <span class="badge badge-blue">Layer 2: Data Link</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> The process of dividing physical bit streams into discrete, identifiable logical units called frames using synchronization boundaries.</p>
+          <p><strong>Purpose:</strong> Allows the receiver to distinguish where one packet ends and the next packet begins across a shared communication channel.</p>
+          <p><strong>Implementation:</strong> Two standard methods in <code>algorithms/framing.py</code>: (1) Byte Stuffing using HDLC/PPP flags (<code>~</code> = 0x7E) and escape characters (<code>}</code> = 0x7D); (2) Character Count Framing using Tanenbaum length headers (<code>NNNN:PAYLOAD</code>).</p>
+          <p><strong>Where It Appears:</strong> In the Framing &amp; CRC workbench, Packet Transmission, and step 3 of the Packet Inspector.</p>
+        </div>
+      </div>
+
+      <!-- 2. CRC -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">2. Cyclic Redundancy Check (CRC-16-CCITT)</div>
+          <span class="badge badge-blue">Layer 2: Error Detection</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> An error-detecting polynomial checksum algorithm that treats bit strings as binary polynomials modulo-2.</p>
+          <p><strong>Purpose:</strong> Detects accidental single-bit errors, double-bit errors, and odd burst errors caused by physical transmission noise on field wireless links. (Note: CRC is non-cryptographic error detection and does not defend against active tampering.)</p>
+          <p><strong>Implementation:</strong> Implemented in <code>algorithms/crc.py</code> using polynomial $G(x) = x^{16} + x^{12} + x^5 + 1$ (0x1021). The transmitter calculates a 16-bit hex code; the server recalculates CRC and drops corrupted frames.</p>
+          <p><strong>Where It Appears:</strong> Dashboard CRC error KPI, "Inject CRC Error" button, Framing &amp; CRC workbench with bitwise polynomial division traces.</p>
+        </div>
+      </div>
+
+      <!-- 3. Encryption -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">3. AES-256 Symmetric Encryption</div>
+          <span class="badge badge-purple">Layer 6 / Application Security</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> Symmetric-key block cipher using 256-bit keys and 128-bit blocks with PKCS7 padding and Cipher Block Chaining (CBC) mode.</p>
+          <p><strong>Purpose:</strong> Provides confidentiality for agricultural telemetry against eavesdropping while in transit across intermediate routers. (Limitation: plain AES-256-CBC without a MAC such as HMAC-SHA256 or AES-GCM provides confidentiality only, not cryptographic authentication.)</p>
+          <p><strong>Implementation:</strong> Implemented in <code>algorithms/encryption.py</code> using Python's <code>cryptography</code> library with unique random Initialization Vectors (IV).</p>
+          <p><strong>Where It Appears:</strong> Encryption lab page, Packet Inspector, and step 2 / step 10 of the packet processing lifecycle.</p>
+        </div>
+      </div>
+
+      <!-- 4. Routing -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">4. Network Routing (Dijkstra Shortest Path)</div>
+          <span class="badge badge-blue">Layer 3: Network Layer</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> Graph traversal algorithm that finds the path with the minimum cumulative edge weights from a source node to all destinations.</p>
+          <p><strong>Purpose:</strong> Selects the optimal path for sensor telemetry based on link costs, transmission delays, and link availability.</p>
+          <p><strong>Implementation:</strong> Implemented in <code>algorithms/routing.py</code> with a min-heap priority queue over an adjacency graph with 10 nodes and 16 weighted links.</p>
+          <p><strong>Where It Appears:</strong> Interactive Topology view, Dijkstra Routing Visualizer with candidate path rankings, and link cost modification sliders.</p>
+        </div>
+      </div>
+
+      <!-- 5. Multi-Hop Communication -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">5. Multi-Hop Communication</div>
+          <span class="badge badge-blue">Network Mesh</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> Communication where packets traverse one or more intermediate relay nodes (routers/gateways) before reaching the destination server.</p>
+          <p><strong>Purpose:</strong> Extends network coverage across large agricultural fields where direct single-hop radio ranges are insufficient or energy-prohibitive.</p>
+          <p><strong>Implementation:</strong> Modeled in <code>network/simulator.py</code>: each packet decrements its Time-To-Live (TTL) at each hop, updates node queue counters, and logs individual hop delays.</p>
+          <p><strong>Where It Appears:</strong> Topology packet animation, Packet Inspector hop traversal table, and simulation event log.</p>
+        </div>
+      </div>
+
+      <!-- 6. Leaky Bucket Congestion Control -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">6. Leaky Bucket Congestion Control</div>
+          <span class="badge badge-yellow">Traffic Shaping</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> A traffic shaping algorithm with a finite buffer capacity that turns bursty ingress packet arrival into smooth, constant-rate egress output.</p>
+          <p><strong>Purpose:</strong> Prevents network congestion collapse at intermediate aggregation routers when multiple sensors transmit simultaneous bursts.</p>
+          <p><strong>Implementation:</strong> Implemented in <code>algorithms/leaky_bucket.py</code>: enforces finite capacity, time-based leak rates, and drops packets when buffer occupancy reaches capacity.</p>
+          <p><strong>Where It Appears:</strong> Leaky Bucket control lab, animated bucket graphic, congestion level indicators (LOW, MEDIUM, HIGH, OVERFLOW).</p>
+        </div>
+      </div>
+
+      <!-- 7. Packet Loss -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">7. Packet Loss &amp; Drop Reasons</div>
+          <span class="badge badge-red">Network Reliability</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> The failure of transmitted packets to arrive successfully at their intended destination.</p>
+          <p><strong>Purpose:</strong> Quantifies channel unreliability and buffer congestion to guide retransmission strategies or capacity upgrades.</p>
+          <p><strong>Implementation:</strong> Tracked in <code>algorithms/metrics.py</code> using the exact mathematical ratio: $\text{Packet Loss \%} = (\text{Dropped} / \text{Sent}) \times 100$. Categorized by Leaky Bucket overflow, CRC bit errors, and simulated link down.</p>
+          <p><strong>Where It Appears:</strong> Dashboard KPI, Metrics charts, and Packet Inspector drop reason fields.</p>
+        </div>
+      </div>
+
+      <!-- 8. Throughput -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">8. Genuine Network Throughput</div>
+          <span class="badge badge-green">Network Performance</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> The rate of successful data delivery over a communication channel per unit of time.</p>
+          <p><strong>Purpose:</strong> Evaluates effective data delivery rate available to agricultural monitoring applications.</p>
+          <p><strong>Implementation:</strong> Strictly calculated in <code>algorithms/metrics.py</code>: $\text{Throughput} = \frac{\text{Successfully Delivered Bits}}{\text{Elapsed Transmission Time (seconds)}}$. Expressed in bits/sec and Kbps.</p>
+          <p><strong>Where It Appears:</strong> Live KPI meters and time-series throughput charts.</p>
+        </div>
+      </div>
+
+      <!-- 9. NS-2 Simulation -->
+      <div class="card" style="margin-bottom:0;">
+        <div class="card-header" style="background:#f8fafc;">
+          <div class="card-title">9. NS-2 (Network Simulator 2)</div>
+          <span class="badge badge-blue">Discrete-Event Simulation</span>
+        </div>
+        <div class="card-body" style="font-size:13px; line-height:1.6;">
+          <p><strong>Definition:</strong> An industry and academic standard discrete-event network simulator for modeling wired and wireless internet protocols.</p>
+          <p><strong>Purpose:</strong> Simulates packet-level queuing behavior, Link bandwidths, DropTail buffer drops, and NAM graphical visualizations.</p>
+          <p><strong>Implementation:</strong> TCL simulation scripts (<code>agriculture_network.tcl</code>, <code>low_traffic.tcl</code>, <code>high_traffic.tcl</code>) and trace analysis scripts in AWK (<code>analyze.awk</code>) and Python (<code>analyze.py</code>).</p>
+          <p><strong>Where It Appears:</strong> NS-2 Simulation page, source code inspector, and comparative traffic experiment benchmarks.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid-1-2">
+  <!-- Leaky Bucket Visualization Box -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Leaky Bucket Buffer Model</div>
+      <span id="lb-congestion-pill" class="badge badge-green">LOW CONGESTION</span>
+    </div>
+    <div class="card-body" style="text-align: center;">
+      <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+        Incoming Variable Bursts ↓
+      </div>
+
+      <!-- Animated Bucket Diagram -->
+      <div class="bucket-viz" id="bucket-container">
+        <!-- Packet blocks injected here -->
+      </div>
+
+      <div class="bucket-leak-hole"></div>
+      <div class="bucket-leak-stream"></div>
+      <div style="font-size: 11px; color: var(--text-muted); margin-top: 6px;">
+        Constant Leaked Rate (<span id="lb-leak-text">2.0</span> pkts/s) ↓
+      </div>
+
+      <div style="margin-top: 20px; text-align: left; background: #f8fafc; padding: 12px; border-radius: 6px; font-size: 12px;">
+        <div><strong>Current Queue:</strong> <span id="lb-queue-text">0 / 10</span></div>
+        <div style="margin-top: 4px;"><strong>Buffer Utilization:</strong> <span id="lb-util-text">0.0%</span></div>
+        <div style="margin-top: 4px;"><strong>Total Overflow Drops:</strong> <span id="lb-drops-text" style="color:var(--color-red); font-weight:bold;">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaky Bucket Parameters & Congestion Controls -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Traffic Shaper Parameters</div>
+        <div class="card-subtitle">Real algorithm configuration affecting queue overflow</div>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Bucket Capacity (Packets): <span id="param-capacity-val">10</span></label>
+          <input type="range" id="param-capacity" min="2" max="25" step="1" value="10" onchange="LeakyBucketLab.saveParams()">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Constant Leak Rate (Packets / Second): <span id="param-leak-val">2.0</span></label>
+          <input type="range" id="param-leak" min="0.2" max="10.0" step="0.2" value="2.0" onchange="LeakyBucketLab.saveParams()">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Continuous Packet Rate (Packets / Second): <span id="param-rate-val">1.0</span></label>
+          <input type="range" id="param-rate" min="0.5" max="12.0" step="0.5" value="1.0" onchange="LeakyBucketLab.saveParams()">
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 18px;">
+          <button class="btn btn-primary" onclick="App.generateBatchPackets(8)">🌊 Inject Traffic Burst (8 Packets)</button>
+          <button class="btn btn-danger" onclick="App.generateBatchPackets(20)">💥 Force Buffer Overflow (20 Packets)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mathematical Specification Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Academic Networking Principle: Leaky Bucket Algorithm</div>
+      </div>
+      <div class="card-body" style="font-size: 13px;">
+        <p>
+          In computer networking, the <strong>Leaky Bucket algorithm</strong> shapes bursty traffic into a smooth, steady transmission stream at the ingress router.
+        </p>
+        <ul style="margin-left: 20px; margin-top: 8px; line-height: 1.6;">
+          <li>If incoming rate $R_{in} \le R_{leak}$, the queue size remains near zero, and no packets are dropped.</li>
+          <li>If incoming bursts exceed capacity ($Q_{current} \ge C_{bucket}$), newly arriving packets are <strong>immediately dropped</strong>.</li>
+          <li>Dropped packets never reach downstream routers, directly increasing the calculated <strong>Packet Loss %</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const LeakyBucketLab = {
+  updateUI(state) {
+    if (!state || !state.leaky_bucket) return;
+    const b = state.leaky_bucket;
+
+    document.getElementById('lb-leak-text').textContent = b.leak_rate_pkts_sec.toFixed(1);
+    document.getElementById('lb-queue-text').textContent = `${b.current_queue_size} / ${b.capacity}`;
+    document.getElementById('lb-util-text').textContent = b.utilization_percent.toFixed(1) + '%';
+    document.getElementById('lb-drops-text').textContent = b.total_dropped;
+
+    // Congestion pill
+    const pill = document.getElementById('lb-congestion-pill');
+    pill.textContent = b.congestion_level + ' CONGESTION';
+    if (b.congestion_level === 'LOW') pill.className = 'badge badge-green';
+    else if (b.congestion_level === 'MEDIUM') pill.className = 'badge badge-yellow';
+    else pill.className = 'badge badge-red';
+
+    // Sliders (update only when user is not actively dragging)
+    const pCap = document.getElementById('param-capacity');
+    const pLeak = document.getElementById('param-leak');
+    const pRate = document.getElementById('param-rate');
+    if (pCap && document.activeElement !== pCap) {
+      document.getElementById('param-capacity-val').textContent = b.capacity;
+      pCap.value = b.capacity;
+    }
+    if (pLeak && document.activeElement !== pLeak) {
+      document.getElementById('param-leak-val').textContent = b.leak_rate_pkts_sec.toFixed(1);
+      pLeak.value = b.leak_rate_pkts_sec;
+    }
+    if (pRate && document.activeElement !== pRate && state.packet_rate !== undefined) {
+      document.getElementById('param-rate-val').textContent = Number(state.packet_rate).toFixed(1);
+      pRate.value = state.packet_rate;
+    }
+
+    // Render bucket blocks
+    const container = document.getElementById('bucket-container');
+    let html = '';
+    const qCount = Math.min(b.current_queue_size, 10);
+    for (let i = 0; i < qCount; i++) {
+      html += `<div class="bucket-packet-item">PKT</div>`;
+    }
+    container.innerHTML = html;
+  },
+
+  async saveParams() {
+    const capacity = parseInt(document.getElementById('param-capacity').value);
+    const leak = parseFloat(document.getElementById('param-leak').value);
+    const rate = parseFloat(document.getElementById('param-rate').value);
+
+    document.getElementById('param-capacity-val').textContent = capacity;
+    document.getElementById('param-leak-val').textContent = leak.toFixed(1);
+    document.getElementById('param-rate-val').textContent = rate.toFixed(1);
+
+    await fetch('/api/simulation/configure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bucket_capacity: capacity, leak_rate: leak, packet_rate: rate })
+    });
+    App.refreshState();
+  }
+};
+
+App.onStateUpdate(state => {
+  LeakyBucketLab.updateUI(state);
+});
+</script>
+{% endblock %}

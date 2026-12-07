@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Deep Packet Inspection (DPI) & Protocol Dissector</div>
+      <div class="card-subtitle">Layer-by-layer breakdown of an individual packet across all 13 lifecycle phases</div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <label class="form-label" style="margin-bottom:0;">Select Packet:</label>
+      <select id="inspector-select-pkt" class="form-control" style="width:160px;" onchange="PacketInspector.onSelectChange()">
+        <!-- Populated via JS -->
+      </select>
+    </div>
+  </div>
+  <div class="card-body">
+    <!-- Top Status Banner -->
+    <div id="inspector-status-banner" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:16px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h3 id="insp-header-title" style="font-size:16px; font-weight:700; color:var(--text-main);">Packet: Loading...</h3>
+        <div id="insp-header-sub" style="font-size:12px; color:var(--text-muted); margin-top:2px;">--</div>
+      </div>
+      <div>
+        <span id="insp-status-badge" class="badge badge-blue">--</span>
+      </div>
+    </div>
+
+    <!-- Packet Headers & Attributes Grid -->
+    <div class="grid-3" style="margin-bottom:24px;">
+      <!-- Column 1: Network & Addressing -->
+      <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:6px; padding:14px;">
+        <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">Layer 3: Network & Addressing</h4>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Source Node:</strong></td><td id="insp-source">--</td></tr>
+          <tr><td><strong>Destination:</strong></td><td id="insp-dest">--</td></tr>
+          <tr><td><strong>Priority:</strong></td><td id="insp-priority">--</td></tr>
+          <tr><td><strong>Original TTL:</strong></td><td id="insp-ttl">--</td></tr>
+          <tr><td><strong>Selected Route:</strong></td><td><code id="insp-route" style="color:var(--color-blue); font-weight:bold;">--</code></td></tr>
+          <tr><td><strong>Hop Count:</strong></td><td id="insp-hopcount">--</td></tr>
+        </table>
+      </div>
+
+      <!-- Column 2: Security & Transport -->
+      <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:6px; padding:14px;">
+        <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">Layer 6 & 7: Security & Payload</h4>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Packet Type:</strong></td><td id="insp-type">--</td></tr>
+          <tr><td><strong>Encryption:</strong></td><td><span id="insp-enc-status" class="badge badge-green">AES-256-CBC</span></td></tr>
+          <tr><td><strong>Packet Size:</strong></td><td><span id="insp-size">--</span> bytes</td></tr>
+          <tr><td><strong>Sequence No:</strong></td><td id="insp-seq">--</td></tr>
+          <tr><td><strong>Decryption Status:</strong></td><td><span id="insp-dec-status" class="badge badge-green">--</span></td></tr>
+          <tr><td><strong>Drop Reason:</strong></td><td><span id="insp-drop-reason" style="color:var(--color-red);">None</span></td></tr>
+        </table>
+      </div>
+
+      <!-- Column 3: Data Link Layer & Framing -->
+      <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:6px; padding:14px;">
+        <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px;">Layer 2: Data Link & CRC</h4>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Framing Method:</strong></td><td id="insp-framing">--</td></tr>
+          <tr><td><strong>Transmitted CRC:</strong></td><td><code id="insp-tx-crc">--</code></td></tr>
+          <tr><td><strong>Receiver CRC:</strong></td><td><code id="insp-rx-crc">--</code></td></tr>
+          <tr><td><strong>CRC Integrity:</strong></td><td><span id="insp-crc-status" class="badge badge-green">--</span></td></tr>
+          <tr><td><strong>Physical Corruption:</strong></td><td id="insp-error-injected">None</td></tr>
+          <tr><td><strong>Drop Node:</strong></td><td id="insp-drop-node">--</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Payload Breakdown Cards -->
+    <div class="grid-3" style="margin-bottom:24px;">
+      <div>
+        <label class="form-label">1. Original Sensor Plaintext:</label>
+        <pre class="code-box" id="insp-raw-payload" style="height:120px;">--</pre>
+      </div>
+      <div>
+        <label class="form-label">2. Encrypted Ciphertext (AES-256 Base64):</label>
+        <pre class="code-box" id="insp-enc-payload" style="height:120px; color:#38bdf8;">--</pre>
+      </div>
+      <div>
+        <label class="form-label">3. Transmitted Stuffed Data Link Frame:</label>
+        <pre class="code-box" id="insp-frame-payload" style="height:120px; color:#facc15;">--</pre>
+      </div>
+    </div>
+
+    <!-- Multi-Hop Traversal Timeline -->
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header">
+        <div class="card-title">Multi-Hop Transmission Journey</div>
+        <div class="card-subtitle">Node-by-node forwarding with TTL decrements and latency logging</div>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Hop #</th>
+                <th>From Node</th>
+                <th>To Node</th>
+                <th>TTL Remaining</th>
+                <th>Link Delay</th>
+                <th>Forwarding Status</th>
+              </tr>
+            </thead>
+            <tbody id="insp-hops-tbody">
+              <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No multi-hop hops traversed (packet dropped before transmission).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PacketInspector = {
+  activePacketId: '{{ packet_id or "" }}',
+  packetsList: [],
+
+  async init() {
+    App.onStateUpdate(state => {
+      if (state.recent_packets) {
+        this.packetsList = state.recent_packets;
+        this.populateDropdown();
+        if (this.packetsList.length === 0 && !this.activePacketId) {
+          this.renderEmpty();
+          return;
+        }
+        if ((!this.activePacketId || !this.packetsList.some(p => p.packet_id === this.activePacketId)) && this.packetsList.length > 0) {
+          this.activePacketId = this.packetsList[0].packet_id;
+        }
+        if (this.activePacketId) {
+          this.loadPacket(this.activePacketId);
+        }
+      }
+    });
+
+    if (this.activePacketId) {
+      this.loadPacket(this.activePacketId);
+    }
+  },
+
+  renderEmpty() {
+    document.getElementById('insp-header-title').textContent = 'No Packets Generated Yet';
+    document.getElementById('insp-header-sub').textContent = 'Click "+ 1 Packet" or "+ 5 Burst" in the header to generate and inspect packets.';
+    const badge = document.getElementById('insp-status-badge');
+    badge.textContent = 'WAITING';
+    badge.className = 'badge badge-yellow';
+  },
+
+  populateDropdown() {
+    const sel = document.getElementById('inspector-select-pkt');
+    const currVal = sel.value;
+    sel.innerHTML = '';
+    if (this.packetsList.length === 0) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'No packets available';
+      sel.appendChild(opt);
+      return;
+    }
+    this.packetsList.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.packet_id;
+      opt.textContent = `${p.packet_id} (${p.source})`;
+      if (p.packet_id === this.activePacketId) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    if (!sel.value && currVal) sel.value = currVal;
+  },
+
+  onSelectChange() {
+    const sel = document.getElementById('inspector-select-pkt');
+    this.activePacketId = sel.value;
+    if (this.activePacketId) {
+      this.loadPacket(this.activePacketId);
+    }
+  },
+
+  async loadPacket(packetId) {
+    if (!packetId) return;
+    try {
+      const res = await fetch(`/api/packet/${encodeURIComponent(packetId)}`);
+      if (!res.ok) {
+        this.renderEmpty();
+        return;
+      }
+      const p = await res.json();
+      this.render(p);
+    } catch (e) {
+      console.error(e);
+    }
+  },
+
+  render(p) {
+    document.getElementById('insp-header-title').textContent = `Packet: ${p.packet_id} (${p.packet_type})`;
+    document.getElementById('insp-header-sub').textContent = `Dispatched from ${p.source} → Target ${p.destination} at ${p.timestamps.created ? new Date(p.timestamps.created * 1000).toLocaleTimeString() : 'N/A'}`;
+
+    // Status Badge
+    const statusBadge = document.getElementById('insp-status-badge');
+    statusBadge.textContent = p.status;
+    if (p.status === 'DELIVERED') statusBadge.className = 'badge badge-green';
+    else if (p.status.includes('DROPPED') || p.status.includes('REJECTED')) statusBadge.className = 'badge badge-red';
+    else statusBadge.className = 'badge badge-blue';
+
+    // Addressing
+    document.getElementById('insp-source').textContent = p.source;
+    document.getElementById('insp-dest').textContent = p.destination;
+    document.getElementById('insp-priority').textContent = p.priority;
+    document.getElementById('insp-ttl').textContent = `${p.ttl} (Init: ${p.original_ttl})`;
+    document.getElementById('insp-route').textContent = (p.route && p.route.length > 0) ? p.route.join(' → ') : 'None';
+    document.getElementById('insp-hopcount').textContent = p.hop_count;
+
+    // Security & Payload
+    document.getElementById('insp-type').textContent = p.packet_type;
+    document.getElementById('insp-size').textContent = p.packet_size;
+    document.getElementById('insp-seq').textContent = '#' + p.sequence_number;
+    document.getElementById('insp-drop-reason').textContent = p.drop_reason || 'None (Healthy)';
+
+    const decBadge = document.getElementById('insp-dec-status');
+    if (p.recovered_payload) {
+      decBadge.textContent = 'SUCCESS';
+      decBadge.className = 'badge badge-green';
+    } else {
+      decBadge.textContent = 'NOT DECRYPTED';
+      decBadge.className = 'badge badge-yellow';
+    }
+
+    // Data Link & CRC
+    document.getElementById('insp-framing').textContent = p.framing_method;
+    document.getElementById('insp-tx-crc').textContent = '0x' + (p.transmitted_crc || '0000');
+    document.getElementById('insp-rx-crc').textContent = '0x' + (p.recalculated_crc || p.transmitted_crc || '0000');
+
+    const crcBadge = document.getElementById('insp-crc-status');
+    crcBadge.textContent = p.crc_status;
+    crcBadge.className = p.crc_status === 'VALID' ? 'badge badge-green' :
+                         p.crc_status === 'ERROR DETECTED' ? 'badge badge-red' : 'badge badge-yellow';
+
+    document.getElementById('insp-error-injected').textContent = p.error_injected ? 'YES (Simulated Noise)' : 'None';
+    document.getElementById('insp-drop-node').textContent = p.drop_node || 'N/A';
+
+    // Payloads
+    document.getElementById('insp-raw-payload').textContent = p.original_payload;
+    document.getElementById('insp-enc-payload').textContent = p.encrypted_payload || 'None';
+    document.getElementById('insp-frame-payload').textContent = p.framed_payload || 'None';
+
+    // Hops Timeline
+    const tbody = document.getElementById('insp-hops-tbody');
+    if (!p.hops || p.hops.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">No multi-hop hops traversed (dropped before forwarding).</td></tr>';
+      return;
+    }
+
+    let hopsHtml = '';
+    p.hops.forEach(h => {
+      hopsHtml += `
+        <tr>
+          <td>Hop ${h.hop_number}</td>
+          <td><strong>${h.from_node}</strong></td>
+          <td><strong>${h.to_node}</strong></td>
+          <td><code>${h.ttl_remaining}</code></td>
+          <td>${h.hop_delay_ms} ms</td>
+          <td><span class="badge badge-green">FORWARDED</span></td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = hopsHtml;
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  PacketInspector.init();
+});
+</script>
+{% endblock %}

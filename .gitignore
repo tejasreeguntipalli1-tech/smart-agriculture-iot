@@ -1,0 +1,45 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Testing & coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite database (runtime test/simulation data)
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+*.db
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Temporary scratch scripts
+scratch/
+
+# Generated NS-2 runtime output (preserve sample_traces/)
+simulation/*.tr
+simulation/*.nam
+!simulation/sample_traces/*.tr
+
+# IDE and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

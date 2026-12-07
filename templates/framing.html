@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Data Link Layer Framing Workbench</div>
+      <div class="card-subtitle">Interactive character count framing & byte stuffing with escape collision avoidance</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <!-- Input Configuration -->
+      <div>
+        <div class="form-group">
+          <label class="form-label">Input Payload string:</label>
+          <input type="text" id="framing-input-payload" class="form-control" value="TEMP=32.5;HUM=68;FLAG=~;ESC=}">
+          <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+            Notice the payload contains reserved characters <code>~</code> (FLAG) and <code>}</code> (ESC).
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Framing Technique:</label>
+          <select id="framing-method-select" class="form-control">
+            <option value="byte_stuffing">Byte Stuffing (RFC 1662 / HDLC: FLAG '~', ESC '}')</option>
+            <option value="character_count">Character Count Framing (Tanenbaum NNNN:Data)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary" onclick="FramingWorkbench.runFramingTest()">🔬 Execute Framing & Deframing</button>
+      </div>
+
+      <!-- Live Framing Results -->
+      <div id="framing-results-card" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px;">
+        <h4 style="font-size:13px; margin-bottom:12px; color:var(--text-main);">Framing Pipeline Output:</h4>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Framing Method:</strong></td><td id="res-frame-method">--</td></tr>
+          <tr><td><strong>Original Payload:</strong></td><td><code id="res-frame-orig">--</code></td></tr>
+          <tr><td><strong>Framed Frame:</strong></td><td><code id="res-frame-framed" style="color:var(--color-blue); font-weight:bold;">--</code></td></tr>
+          <tr><td><strong>Frame Size:</strong></td><td><span id="res-frame-size">--</span> bytes</td></tr>
+          <tr><td><strong>Reconstructed at Receiver:</strong></td><td><code id="res-frame-recov" style="color:var(--color-green);">--</code></td></tr>
+          <tr><td><strong>Integrity Match:</strong></td><td><span id="res-frame-match" class="badge badge-green">--</span></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CRC-16 Section -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Cyclic Redundancy Check (CRC-16-CCITT) Error Detection</div>
+      <div class="card-subtitle">Polynomial: G(x) = x¹⁶ + x¹² + x⁵ + 1 (0x1021)</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <div>
+        <div class="form-group">
+          <label class="form-label">Data for CRC Calculation:</label>
+          <input type="text" id="crc-input-text" class="form-control" value="~TEMP=32.5;HUM=68~">
+        </div>
+
+        <div class="form-group">
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; color: #dc2626;">
+            <input type="checkbox" id="crc-inject-err">
+            Simulate Channel Interference (Flip 1 bit during transmission)
+          </label>
+        </div>
+
+        <button class="btn btn-primary" onclick="FramingWorkbench.runCrcTest()">⚡ Compute & Verify CRC-16</button>
+      </div>
+
+      <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px;">
+        <h4 style="font-size:13px; margin-bottom:12px; color:var(--text-main);">CRC Verification Results:</h4>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Original Transmitted Text:</strong></td><td><code id="crc-res-orig">--</code></td></tr>
+          <tr><td><strong>Received Text at Destination:</strong></td><td><code id="crc-res-recv">--</code></td></tr>
+          <tr><td><strong>Transmitter CRC-16:</strong></td><td><span id="crc-res-tx" class="code-pill">--</span></td></tr>
+          <tr><td><strong>Receiver Recalculated CRC-16:</strong></td><td><span id="crc-res-rx" class="code-pill">--</span></td></tr>
+          <tr><td><strong>CRC Verification Status:</strong></td><td><span id="crc-res-status" class="badge badge-green">--</span></td></tr>
+        </table>
+
+        <div id="crc-corruption-note" style="margin-top:12px; font-size:11px; color:#dc2626; display:none;">
+          ⚠️ <strong>Transmission Error Detected:</strong> Frame bit was corrupted. Transmitted CRC does not match Recalculated CRC. The packet is dropped immediately!
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Long Division Sample -->
+    <div style="margin-top:24px;">
+      <h4 style="font-size:13px; margin-bottom:8px;">Polynomial Division State Sample (x¹⁶ + x¹² + x⁵ + 1):</h4>
+      <div class="table-responsive">
+        <table class="data-table" style="font-size:11px;">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Byte</th>
+              <th>Bit</th>
+              <th>MSB Shifted Out</th>
+              <th>Intermediate CRC (Hex)</th>
+              <th>Intermediate CRC (Binary)</th>
+            </tr>
+          </thead>
+          <tbody id="crc-steps-tbody">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const FramingWorkbench = {
+  async runFramingTest() {
+    const payload = document.getElementById('framing-input-payload').value;
+    const method = document.getElementById('framing-method-select').value;
+
+    const res = await fetch('/api/framing/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payload, method })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      alert(data.error || 'Framing test failed');
+      return;
+    }
+
+    document.getElementById('res-frame-method').textContent = data.framed.method;
+    document.getElementById('res-frame-orig').textContent = data.framed.original_payload;
+    document.getElementById('res-frame-framed').textContent = data.framed.framed_payload;
+    document.getElementById('res-frame-size').textContent = data.framed.frame_size_bytes;
+    document.getElementById('res-frame-recov').textContent = data.deframe_res.reconstructed_payload ?? 'FAILED';
+
+    const matchBadge = document.getElementById('res-frame-match');
+    if (data.deframe_success && data.deframe_res.reconstructed_payload === payload) {
+      matchBadge.textContent = 'EXACT MATCH (100% RECOVERED)';
+      matchBadge.className = 'badge badge-green';
+    } else {
+      matchBadge.textContent = 'MISMATCH / ERROR';
+      matchBadge.className = 'badge badge-red';
+    }
+  },
+
+  async runCrcTest() {
+    const text = document.getElementById('crc-input-text').value;
+    const injectError = document.getElementById('crc-inject-err').checked;
+
+    const res = await fetch('/api/crc/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, inject_error: injectError })
+    });
+    const data = await res.json();
+
+    document.getElementById('crc-res-orig').textContent = data.original_text;
+    document.getElementById('crc-res-recv').textContent = data.transmitted_text;
+    document.getElementById('crc-res-tx').textContent = '0x' + data.computed_crc;
+    document.getElementById('crc-res-rx').textContent = '0x' + data.recalculated_crc;
+
+    const statusBadge = document.getElementById('crc-res-status');
+    const note = document.getElementById('crc-corruption-note');
+
+    if (data.is_valid) {
+      statusBadge.textContent = 'VALID (INTEGRITY VERIFIED)';
+      statusBadge.className = 'badge badge-green';
+      note.style.display = 'none';
+    } else {
+      statusBadge.textContent = 'ERROR DETECTED (FRAME REJECTED)';
+      statusBadge.className = 'badge badge-red';
+      note.style.display = 'block';
+    }
+
+    // Render division steps
+    const tbody = document.getElementById('crc-steps-tbody');
+    let stepsHtml = '';
+    (data.division_sample.steps || []).forEach((s, idx) => {
+      stepsHtml += `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><code>${s.byte_val}</code></td>
+          <td>Bit ${s.bit_idx}</td>
+          <td>${s.msb_was_set ? '<span style="color:#ef4444;font-weight:bold;">1 (XOR with 0x1021)</span>' : '<span style="color:#64748b;">0 (Shift only)</span>'}</td>
+          <td><code>${s.current_crc_hex}</code></td>
+          <td><code>${s.current_crc_bin}</code></td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = stepsHtml;
+  }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  FramingWorkbench.runFramingTest();
+  FramingWorkbench.runCrcTest();
+});
+</script>
+{% endblock %}

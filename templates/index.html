@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Top KPI Grid: Direct from Real Simulation Metrics -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Packets Generated</div>
+    <div id="kpi-generated" class="kpi-value">0</div>
+    <div class="kpi-sub">Total IoT messages</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Packets Delivered</div>
+    <div id="kpi-delivered" class="kpi-value" style="color: var(--color-green);">0</div>
+    <div class="kpi-sub">Received at Server</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Packets Dropped</div>
+    <div id="kpi-dropped" class="kpi-value" style="color: var(--color-red);">0</div>
+    <div class="kpi-sub" id="kpi-drop-breakdown">Buffer / CRC / Link</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Packet Loss %</div>
+    <div id="kpi-loss-pct" class="kpi-value">0.0%</div>
+    <div class="kpi-sub">(Dropped / Sent) × 100</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Throughput</div>
+    <div id="kpi-throughput" class="kpi-value" style="color: var(--color-blue);">0.00 Kbps</div>
+    <div class="kpi-sub" id="kpi-throughput-bps">0 bps</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CRC Errors</div>
+    <div id="kpi-crc-errors" class="kpi-value" style="color: var(--color-yellow);">0</div>
+    <div class="kpi-sub">Corrupted frames</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Leaky Bucket Queue</div>
+    <div id="kpi-queue-status" class="kpi-value">0 / 10</div>
+    <div class="kpi-sub" id="kpi-congestion-badge"><span class="badge badge-green">LOW</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Delay / Hops</div>
+    <div id="kpi-delay-hops" class="kpi-value">0.0 ms</div>
+    <div class="kpi-sub" id="kpi-avg-hops">Avg 0.0 hops</div>
+  </div>
+</div>
+
+<!-- Middle Section: Topology Mini-View & Controls -->
+<div class="grid-2-1">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Live Agricultural Topology & Packet Flow</div>
+        <div class="card-subtitle">Real-time Dijkstra paths & active multi-hop links</div>
+      </div>
+      <a href="{{ url_for('topology') }}" class="btn btn-outline btn-sm">Full Topology Lab →</a>
+    </div>
+    <div class="card-body" style="padding: 10px;">
+      <div class="topology-container" style="height: 380px;">
+        <svg id="dashboard-topology-svg" class="topology-svg" viewBox="0 0 960 620"></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Simulation Demonstration Panel</div>
+      <div class="card-subtitle">Directly perturb the network</div>
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">Packet Generation Rate: <span id="val-rate">1.0</span> pkts/sec</label>
+        <input type="range" id="slider-rate" min="0.2" max="10.0" step="0.2" value="1.0" onchange="Dashboard.updateConfig()">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Bucket Capacity: <span id="val-capacity">10</span> packets</label>
+        <input type="range" id="slider-capacity" min="2" max="25" step="1" value="10" onchange="Dashboard.updateConfig()">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Leak / Output Rate: <span id="val-leak">2.0</span> pkts/sec</label>
+        <input type="range" id="slider-leak" min="0.5" max="8.0" step="0.5" value="2.0" onchange="Dashboard.updateConfig()">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
+        <button class="btn btn-primary" onclick="Dashboard.triggerCongestion()">⚡ Trigger Congestion Burst (15 Packets)</button>
+        <button class="btn btn-outline" onclick="App.injectCrcError()">🧪 Inject CRC Corruption</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Section: Recent Packets & Live Event Stream -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Recent Network Packets</div>
+        <div class="card-subtitle">Complete lifecycle trace per packet</div>
+      </div>
+      <a href="{{ url_for('packets') }}" class="btn btn-outline btn-sm">All Packets →</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+      <div class="table-responsive" style="max-height: 320px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Source</th>
+              <th>Status</th>
+              <th>CRC</th>
+              <th>Hops</th>
+              <th>Inspect</th>
+            </tr>
+          </thead>
+          <tbody id="dashboard-packets-tbody">
+            <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding: 20px;">No packets generated yet. Click "+ 1 Packet" above.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Real-time Simulation Event Log</div>
+      <a href="{{ url_for('logs') }}" class="btn btn-outline btn-sm">Full Logs →</a>
+    </div>
+    <div class="card-body" style="padding: 12px;">
+      <div id="dashboard-log-stream" class="log-stream" style="height: 290px;">
+        <div class="log-entry">
+          <span class="log-time">--:--:--</span>
+          <span class="log-sev-INFO">System ready. Waiting for packet generation...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="grid-2-1">
+  <!-- Interactive Network Canvas -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Agricultural IoT Mesh Topology (Weighted Graph)</div>
+        <div class="card-subtitle">Click nodes to inspect stats; click link weights to edit costs</div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn btn-primary btn-sm" onclick="TopologyView.animateLatestPacket()">▶ Animate Route</button>
+      </div>
+    </div>
+    <div class="card-body" style="padding: 10px;">
+      <div class="topology-container" style="height: 520px; position: relative;">
+        <svg id="full-topology-svg" class="topology-svg" viewBox="0 0 960 620"></svg>
+      </div>
+      <div style="display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--text-muted); justify-content: center;">
+        <span><span style="display:inline-block;width:10px;height:10px;background:#10b981;border-radius:50%;"></span> Soil Sensors</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#06b6d4;border-radius:50%;"></span> Weather Sensors</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#f59e0b;border-radius:50%;"></span> Irrigation Ctrl</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#64748b;border-radius:50%;"></span> Routers / Gateway</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#8b5cf6;border-radius:50%;"></span> Central Server</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Node & Link Inspector / Path Testing Panel -->
+  <div>
+    <!-- Node Inspector Card -->
+    <div class="card" id="node-inspector-card">
+      <div class="card-header">
+        <div class="card-title">Node Inspector</div>
+        <span id="selected-node-badge" class="badge badge-green">SELECT A NODE</span>
+      </div>
+      <div class="card-body">
+        <div id="node-details">
+          <p style="color: #94a3b8; font-size: 13px;">Click on any node in the topology diagram to view its real-time IP address, packet counters, and local queue state.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Link Cost & Failure Simulation Card -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Dynamic Link Cost & Failure</div>
+        <div class="card-subtitle">Affects Dijkstra shortest path</div>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Select Link:</label>
+          <select id="select-link" class="form-control" onchange="TopologyView.onSelectLinkChange()">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Link Weight / Cost:</label>
+          <input type="number" id="input-link-cost" class="form-control" min="1" max="20" value="1">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-outline btn-sm" onclick="TopologyView.saveLinkCost()">Update Cost</button>
+          <button id="btn-toggle-link-status" class="btn btn-danger btn-sm" onclick="TopologyView.toggleLinkStatus()">Simulate Link Down</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test Dijkstra Shortest Path -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Test Dijkstra Route</div>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Source Node:</label>
+          <select id="select-route-src" class="form-control">
+            <option value="SOIL_1">SOIL_1 (Soil Sensor 1)</option>
+            <option value="SOIL_2">SOIL_2 (Soil Sensor 2)</option>
+            <option value="WEATHER_1">WEATHER_1 (Weather 1)</option>
+            <option value="WEATHER_2">WEATHER_2 (Weather 2)</option>
+            <option value="IRRIG_1">IRRIG_1 (Irrigation Ctrl)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" style="width: 100%;" onclick="TopologyView.computeRoute()">Compute Shortest Path</button>
+        <div id="route-output-box" style="margin-top: 12px; font-size: 12px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/topology.js') }}"></script>
+{% endblock %}

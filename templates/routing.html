@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Dijkstra Shortest Path Routing Engine</div>
+      <div class="card-subtitle">Dynamic path optimization on the weighted agricultural sensor mesh graph</div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="grid-2">
+      <!-- Routing Query Controls -->
+      <div>
+        <div class="form-group">
+          <label class="form-label">Source Node:</label>
+          <select id="route-src" class="form-control" onchange="RoutingLab.evaluateRoutes()">
+            <option value="SOIL_1">SOIL_1 (Soil Sensor 1)</option>
+            <option value="SOIL_2">SOIL_2 (Soil Sensor 2)</option>
+            <option value="WEATHER_1">WEATHER_1 (Weather Sensor 1)</option>
+            <option value="WEATHER_2">WEATHER_2 (Weather Sensor 2)</option>
+            <option value="IRRIG_1">IRRIG_1 (Irrigation Controller)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Destination Node:</label>
+          <select id="route-dst" class="form-control" disabled>
+            <option value="SERVER">SERVER (Central Agricultural Server)</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary" onclick="RoutingLab.evaluateRoutes()">Compute Shortest Path via Dijkstra</button>
+      </div>
+
+      <!-- Dijkstra Best Route Display -->
+      <div style="background:#f8fafc; border:1px solid var(--border-color); border-radius:8px; padding:16px;">
+        <h4 style="font-size:13px; margin-bottom:12px; color:var(--text-main);">Dijkstra Optimal Route:</h4>
+        <div id="dijkstra-optimal-summary" style="margin-bottom:12px;">
+          <div style="font-size:16px; font-weight:700; color:var(--color-blue);" id="dijkstra-route-path">--</div>
+        </div>
+        <table class="data-table" style="font-size:12px;">
+          <tr><td><strong>Algorithm:</strong></td><td>Dijkstra's Algorithm (Min-Heap Priority Queue)</td></tr>
+          <tr><td><strong>Total Path Cost (Metric):</strong></td><td><strong id="dijkstra-route-cost">--</strong></td></tr>
+          <tr><td><strong>Hop Count:</strong></td><td><span id="dijkstra-route-hops">--</span> intermediate hops</td></tr>
+          <tr><td><strong>Estimated End-to-End Delay:</strong></td><td><span id="dijkstra-route-delay">--</span> ms</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Comparison of All Candidate Paths -->
+<div class="card">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Available Paths Comparison</div>
+      <div class="card-subtitle">All loop-free paths discovered in topology, ranked by path cost</div>
+    </div>
+  </div>
+  <div class="card-body" style="padding: 0;">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Candidate Route</th>
+            <th>Hops</th>
+            <th>Total Cost</th>
+            <th>Delay</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="all-paths-tbody">
+          <!-- Populated via JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Dynamic Link Cost Modifier -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Modify Link Costs (Test Route Switching)</div>
+    <div class="card-subtitle">Increase or decrease weights to observe Dijkstra dynamically choose alternative paths</div>
+  </div>
+  <div class="card-body">
+    <div class="grid-3" id="link-sliders-container">
+      <!-- Populated dynamically with key router links -->
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const RoutingLab = {
+  currentPaths: [],
+
+  async evaluateRoutes() {
+    const src = document.getElementById('route-src').value;
+    const dst = 'SERVER';
+
+    const res = await fetch(`/api/routing/paths?source=${encodeURIComponent(src)}&destination=${encodeURIComponent(dst)}`);
+    const data = await res.json();
+    const tbody = document.getElementById('all-paths-tbody');
+    if (!data.success) {
+      document.getElementById('dijkstra-route-path').textContent = data.error || 'No active path found';
+      document.getElementById('dijkstra-route-cost').textContent = '--';
+      document.getElementById('dijkstra-route-hops').textContent = '--';
+      document.getElementById('dijkstra-route-delay').textContent = '--';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#dc2626; padding:16px;">No active path available between selected nodes.</td></tr>';
+      return;
+    }
+
+    const opt = data.shortest_path;
+    document.getElementById('dijkstra-route-path').textContent = opt.path.join(' → ');
+    document.getElementById('dijkstra-route-cost').textContent = opt.total_cost;
+    document.getElementById('dijkstra-route-hops').textContent = opt.hop_count;
+    document.getElementById('dijkstra-route-delay').textContent = opt.total_delay_ms;
+
+    // Render candidate paths table
+    let html = '';
+    data.all_paths.forEach((p, idx) => {
+      const isSelected = (idx === 0);
+      html += `
+        <tr style="${isSelected ? 'background:#eff6ff; font-weight:600;' : ''}">
+          <td>#${idx + 1}</td>
+          <td><code>${p.path.join(' → ')}</code></td>
+          <td>${p.hop_count}</td>
+          <td><strong>${p.total_cost}</strong></td>
+          <td>${p.total_delay_ms} ms</td>
+          <td>
+            ${isSelected ? '<span class="badge badge-green">OPTIMAL (SELECTED)</span>' : '<span class="badge badge-yellow">ALTERNATIVE</span>'}
+          </td>
+        </tr>
+      `;
+    });
+    tbody.innerHTML = html;
+  },
+
+  async renderLinkModifiers(topology) {
+    const container = document.getElementById('link-sliders-container');
+    if (!container || !topology) return;
+
+    // Filter main router/gateway links
+    const keyLinks = topology.links.filter(l =>
+      l.source.startsWith('ROUTER') || l.source.startsWith('GATEWAY') || l.target.startsWith('ROUTER') || l.target === 'SERVER'
+    ).slice(0, 6);
+
+    if (container.children.length === keyLinks.length) {
+      keyLinks.forEach((link, idx) => {
+        const slider = document.getElementById(`cost-slider-${idx}`);
+        const label = document.getElementById(`cost-val-${idx}`);
+        if (slider && document.activeElement !== slider) {
+          slider.value = link.cost;
+          if (label) label.textContent = link.cost;
+        }
+      });
+      return;
+    }
+
+    let html = '';
+    keyLinks.forEach((link, idx) => {
+      html += `
+        <div style="background:#f8fafc; padding:12px; border-radius:6px; border:1px solid var(--border-color);">
+          <div style="font-size:12px; font-weight:600; margin-bottom:6px;">Link: ${link.source} ↔ ${link.target}</div>
+          <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:4px;">
+            <span>Cost:</span> <strong id="cost-val-${idx}">${link.cost}</strong>
+          </div>
+          <input id="cost-slider-${idx}" type="range" min="1" max="15" value="${link.cost}" style="width:100%;"
+            onchange="RoutingLab.updateCost('${link.source}', '${link.target}', this.value, ${idx})">
+        </div>
+      `;
+    });
+    container.innerHTML = html;
+  },
+
+  async updateCost(u, v, cost, idx) {
+    document.getElementById(`cost-val-${idx}`).textContent = cost;
+    await fetch('/api/topology/link/cost', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ u, v, cost: parseInt(cost) })
+    });
+    await App.refreshState();
+    this.evaluateRoutes();
+  }
+};
+
+App.onStateUpdate(state => {
+  if (state.topology) {
+    RoutingLab.renderLinkModifiers(state.topology);
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  RoutingLab.evaluateRoutes();
+});
+</script>
+{% endblock %}
